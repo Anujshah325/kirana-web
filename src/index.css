@@ -1,0 +1,60 @@
+:root {
+  --color-primary: #C1121F;
+  --color-primary-dark: #780000;
+  --color-primary-light: #FDECEC;
+
+  --color-background: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-surface-alt: #FAFAFA;
+  --color-border: #EDEDED;
+
+  --color-text-primary: #1A1A1A;
+  --color-text-secondary: #757575;
+  --color-text-on-primary: #FFFFFF;
+
+  --color-success: #2E7D32;
+  --color-success-light: #E8F5E9;
+  --color-warning: #ED6C02;
+  --color-warning-light: #FFF3E0;
+  --color-danger: #B00020;
+  --color-danger-light: #FDECEA;
+  --color-muted: #9E9E9E;
+  --color-muted-light: #F5F5F5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Keeps content clear of the fixed bottom tab bar on every screen */
+.screen-scroll {
+  height: 100%;
+  overflow-y: auto;
+  padding-bottom: 84px;
+  -webkit-overflow-scrolling: touch;
+}

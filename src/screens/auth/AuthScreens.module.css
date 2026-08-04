@@ -1,0 +1,56 @@
+.container {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background-color: var(--color-background);
+}
+
+.form {
+  width: 100%;
+  max-width: 380px;
+}
+
+.brand {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-primary);
+  text-align: center;
+  margin: 0 0 8px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.title {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  text-align: center;
+  margin: 0;
+}
+
+.subtitle {
+  font-size: 15px;
+  color: var(--color-text-secondary);
+  text-align: center;
+  margin: 8px 0 28px;
+}
+
+.error {
+  color: var(--color-danger);
+  font-size: 13px;
+  margin: -8px 0 16px;
+  text-align: center;
+}
+
+.info {
+  color: var(--color-success);
+  font-size: 13px;
+  margin: -8px 0 16px;
+  text-align: center;
+}
+
+.spacer {
+  height: 12px;
+}

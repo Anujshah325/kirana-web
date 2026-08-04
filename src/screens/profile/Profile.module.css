@@ -1,0 +1,95 @@
+.screen {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.content {
+  padding: 16px;
+}
+
+.shopCard {
+  margin-bottom: 24px;
+}
+
+.shopCardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.editLink {
+  background: none;
+  border: none;
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+.nameCard {
+  margin-bottom: 24px;
+}
+
+.savedText {
+  color: var(--color-success);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  margin: 10px 0 0;
+}
+
+.pushHint {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  text-align: center;
+  margin: 10px 0 0;
+}
+
+.shopName {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.shopMeta {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  margin: 4px 0 0;
+}
+
+.ownerPhone {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  margin: 10px 0 0;
+}
+
+.sectionTitle {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 0 0 10px;
+}
+
+.qrCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.qrImage {
+  width: 200px;
+  height: 200px;
+}
+
+.qrHint {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  text-align: center;
+  margin: 12px 0 0;
+}

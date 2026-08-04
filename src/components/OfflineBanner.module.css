@@ -1,0 +1,11 @@
+.banner {
+  background-color: var(--color-warning);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  padding: 8px 16px;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
