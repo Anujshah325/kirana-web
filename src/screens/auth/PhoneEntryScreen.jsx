@@ -4,11 +4,15 @@ import Input from '../../components/Input';
 import Button from '../../components/Button';
 import { requestOtp } from '../../api/auth';
 import styles from './AuthScreens.module.css';
+import { getErrorMessage } from '../../api/errors';
 
 export default function PhoneEntryScreen() {
   const navigate = useNavigate();
   const location = useLocation();
+  const role = location.state?.role || 'seller';
+  const returnTo = location.state?.returnTo;
   const [phone, setPhone] = useState(location.state?.prefillPhone || '');
+  const [email, setEmail] = useState(location.state?.prefillEmail || '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -19,13 +23,25 @@ export default function PhoneEntryScreen() {
       setError('Enter a valid phone number');
       return;
     }
+    const trimmedEmail = email.trim();
+    // Sellers get their code by email. For buyers it's optional: with no
+    // email the backend sends the code by SMS instead.
+    const emailRequired = role !== 'buyer';
+    if ((emailRequired || trimmedEmail) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError(
+        emailRequired
+          ? 'Enter a valid Gmail or email address to receive your verification OTP'
+          : 'Enter a valid email address, or leave it blank to get the code by SMS'
+      );
+      return;
+    }
     const phoneNumber = trimmed.startsWith('+') ? trimmed : `+91${trimmed}`;
     setLoading(true);
     try {
-      await requestOtp(phoneNumber, 'seller');
-      navigate('/verify-otp', { state: { phoneNumber } });
+      const res = await requestOtp(phoneNumber, role, trimmedEmail || null);
+      navigate('/verify-otp', { state: { phoneNumber, email: trimmedEmail || null, sentTo: res?.destination, role, returnTo } });
     } catch (err) {
-      setError(err?.response?.data?.detail || 'Could not send OTP. Please try again.');
+      setError(getErrorMessage(err, 'Could not send OTP. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -35,45 +51,60 @@ export default function PhoneEntryScreen() {
     <div className={styles.container}>
       <div className={styles.form}>
         <p className={styles.brand}>Smart Local Commerce</p>
-        <h1 className={styles.title}>Seller Login</h1>
-        <p className={styles.subtitle}>Enter your shop's phone number to get started.</p>
+        <h1 className={styles.title}>{role === 'buyer' ? 'Buyer Login' : 'Seller Login'}</h1>
+        <p className={styles.subtitle}>
+          {role === 'buyer'
+            ? 'Enter your mobile number to view orders & settle bills.'
+            : "Enter your shop's phone number to get started."}
+        </p>
 
-        <div style={{
-          background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
-          borderRadius: '12px',
-          padding: '16px',
-          marginBottom: '24px',
-          color: '#ffffff',
-          cursor: 'pointer',
-          boxShadow: '0 6px 16px rgba(79, 70, 229, 0.25)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          transition: 'transform 0.2s'
-        }} onClick={() => navigate('/')}>
-          <div>
-            <h3 style={{ margin: '0 0 4px', fontSize: '16px', fontWeight: '600', color: '#fff' }}>⚡ AI Store Onboarding</h3>
-            <p style={{ margin: 0, fontSize: '12px', color: 'rgba(255,255,255,0.85)' }}>Pre-onboard via Voice Dictation or Signboard Scan</p>
-          </div>
-          <span style={{ fontSize: '20px' }}>➔</span>
-        </div>
+        {role === 'seller' ? (
+          <>
+            <div style={{
+              background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+              borderRadius: '12px',
+              padding: '16px',
+              marginBottom: '24px',
+              color: '#ffffff',
+              cursor: 'pointer',
+              boxShadow: '0 6px 16px rgba(79, 70, 229, 0.25)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              transition: 'transform 0.2s'
+            }} onClick={() => navigate('/seller-onboarding')}>
+              <div>
+                <h3 style={{ margin: '0 0 4px', fontSize: '16px', fontWeight: '600', color: '#fff' }}>⚡ AI Store Onboarding</h3>
+                <p style={{ margin: 0, fontSize: '12px', color: 'rgba(255,255,255,0.85)' }}>Pre-onboard via Voice Dictation or Signboard Scan</p>
+              </div>
+              <span style={{ fontSize: '20px' }}>➔</span>
+            </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', margin: '20px 0', color: '#888', fontSize: '12px', fontWeight: '600' }}>
-          <div style={{ flex: 1, height: '1px', background: '#ddd' }} />
-          <span style={{ padding: '0 10px' }}>OR LOGIN VIA PHONE</span>
-          <div style={{ flex: 1, height: '1px', background: '#ddd' }} />
-        </div>
+            <div style={{ display: 'flex', alignItems: 'center', margin: '20px 0', color: '#888', fontSize: '12px', fontWeight: '600' }}>
+              <div style={{ flex: 1, height: '1px', background: '#ddd' }} />
+              <span style={{ padding: '0 10px' }}>OR LOGIN VIA PHONE</span>
+              <div style={{ flex: 1, height: '1px', background: '#ddd' }} />
+            </div>
+          </>
+        ) : null}
 
         <Input
-          label="Phone number"
+          label="Phone number (Identifier)"
           value={phone}
           onChange={setPhone}
           placeholder="98765 43210"
           inputMode="tel"
           maxLength={13}
         />
+        <Input
+          label={role === 'buyer' ? 'Email (optional — leave blank to get the code by SMS)' : 'Gmail / Email (to receive OTP code)'}
+          value={email}
+          onChange={setEmail}
+          placeholder="yourname@gmail.com"
+          inputMode="email"
+        />
         {error ? <p className={styles.error}>{error}</p> : null}
-        <Button title="Send OTP" onClick={handleContinue} loading={loading} />
+        <Button title="Send Verification Code" onClick={handleContinue} loading={loading} />
       </div>
     </div>
   );

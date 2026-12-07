@@ -10,6 +10,7 @@ import { updateMe } from '../../api/auth';
 import { requestPushToken, isPushConfigured } from '../../firebase';
 import { useAuth } from '../../context/AuthContext';
 import styles from './Profile.module.css';
+import { resolveImageUrl } from '../../config';
 
 export default function ProfileScreen() {
   const navigate = useNavigate();
@@ -144,7 +145,7 @@ export default function ProfileScreen() {
           <>
             <p className={styles.sectionTitle}>Payment QR Standee Sticker</p>
             <Card className={styles.qrCard} style={{ textAlign: 'center' }}>
-              <img src={shop.payment_qr_url} alt="Payment QR" style={{ maxHeight: '180px', borderRadius: '12px', border: '2px solid #10b981', margin: '0 auto 10px', display: 'block' }} />
+              <img src={resolveImageUrl(shop.payment_qr_url)} alt="Payment QR" style={{ maxHeight: '180px', borderRadius: '12px', border: '2px solid #10b981', margin: '0 auto 10px', display: 'block' }} />
               <p className={styles.qrHint} style={{ margin: 0 }}>
                 Buyers can view this QR sticker during checkout to settle UPI payments immediately.
               </p>

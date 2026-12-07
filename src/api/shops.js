@@ -19,3 +19,8 @@ export async function getShopQR(shopId) {
   const { data } = await apiClient.get(`/shops/${shopId}/qr`);
   return data; // { qr_token, qr_image_base64 }
 }
+
+export async function getShopByQR(qrToken) {
+  const { data } = await apiClient.get(`/shops/by-qr/${qrToken}`);
+  return data; // shop object
+}

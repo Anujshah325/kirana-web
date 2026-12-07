@@ -5,7 +5,10 @@ const TOKEN_KEY = 'access_token';
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 20000,
+  // 60 s — NVIDIA NIM vision models (banner scan, product label OCR) can take
+  // 15–30 s on a cold start. 20 s was too short and caused silent client-side
+  // timeouts that appeared as "banner scan failed" even when the backend was fine.
+  timeout: 60000,
 });
 
 apiClient.interceptors.request.use((config) => {

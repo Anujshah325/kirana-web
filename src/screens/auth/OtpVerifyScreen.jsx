@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Input from '../../components/Input';
 import Button from '../../components/Button';
 import { verifyOtp, requestOtp } from '../../api/auth';
 import { useAuth } from '../../context/AuthContext';
 import styles from './AuthScreens.module.css';
+import { getErrorMessage } from '../../api/errors';
 
 export default function OtpVerifyScreen() {
   const location = useLocation();
   const navigate = useNavigate();
   const phoneNumber = location.state?.phoneNumber;
+  const email = location.state?.email;
   const { login } = useAuth();
 
   const [otp, setOtp] = useState('');
@@ -17,10 +19,12 @@ export default function OtpVerifyScreen() {
   const [resending, setResending] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+  // Where the backend actually sent the code (masked). For an existing
+  // account it's the email on file, which may differ from what was typed.
+  const [sentTo, setSentTo] = useState(location.state?.sentTo || '');
 
   if (!phoneNumber) {
-    navigate('/', { replace: true });
-    return null;
+    return <Navigate to="/" replace />;
   }
 
   const handleVerify = async () => {
@@ -37,10 +41,12 @@ export default function OtpVerifyScreen() {
         localStorage.setItem('onboarding_prospect_data', JSON.stringify(location.state.prospectData || {}));
       }
       await login(access_token);
-      // AppRoutes reacts to the auth state change automatically —
-      // no manual navigation needed here.
+      if (location.state?.returnTo) {
+        navigate(location.state.returnTo, { replace: true });
+      }
+      // AppRoutes reacts to the auth state change automatically when no returnTo is specified
     } catch (err) {
-      setError(err?.response?.data?.detail || 'Invalid or expired OTP.');
+      setError(getErrorMessage(err, 'Invalid or expired OTP.'));
     } finally {
       setLoading(false);
     }
@@ -48,12 +54,14 @@ export default function OtpVerifyScreen() {
 
   const handleResend = async () => {
     setInfo('');
+    setError('');
     setResending(true);
     try {
-      await requestOtp(phoneNumber, 'seller');
+      const res = await requestOtp(phoneNumber, location.state?.role || 'seller', email);
+      if (res?.destination) setSentTo(res.destination);
       setInfo('OTP resent');
     } catch (err) {
-      setError('Could not resend OTP');
+      setError(getErrorMessage(err, 'Could not resend OTP'));
     } finally {
       setResending(false);
     }
@@ -63,7 +71,7 @@ export default function OtpVerifyScreen() {
     <div className={styles.container}>
       <div className={styles.form}>
         <h1 className={styles.title}>Enter OTP</h1>
-        <p className={styles.subtitle}>Sent to {phoneNumber}</p>
+        <p className={styles.subtitle}>Sent to {sentTo || email || phoneNumber}{sentTo || email ? ` (Phone: ${phoneNumber})` : ''}</p>
 
         <Input
           label="6-digit code"

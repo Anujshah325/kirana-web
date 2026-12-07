@@ -10,6 +10,7 @@ import { getOrder, updateOrderItem, sendInvoice, cancelOrder } from '../../api/o
 import { markCashPaid } from '../../api/payments';
 import { useAuth } from '../../context/AuthContext';
 import styles from './Orders.module.css';
+import { getErrorMessage, isConflict } from '../../api/errors';
 
 const ITEM_STATUS_BADGE = {
   requested: { label: 'Pending', variant: 'muted' },
@@ -26,7 +27,7 @@ function OrderItemRow({ item, orderId, shopId, onUpdated }) {
   const markAvailable = async () => {
     setError('');
     const parsedPrice = parseFloat(price);
-    if (!parsedPrice || parsedPrice <= 0) {
+    if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
       setError('Enter a valid price first');
       return;
     }
@@ -35,7 +36,7 @@ function OrderItemRow({ item, orderId, shopId, onUpdated }) {
       await updateOrderItem(orderId, item.id, { status: 'available', unit_price: parsedPrice });
       onUpdated();
     } catch (err) {
-      setError(err?.response?.data?.detail || 'Could not update item.');
+      setError(getErrorMessage(err, 'Could not update item.'));
     } finally {
       setBusy(false);
     }
@@ -47,7 +48,7 @@ function OrderItemRow({ item, orderId, shopId, onUpdated }) {
       await updateOrderItem(orderId, item.id, { status: 'not_available' });
       onUpdated();
     } catch (err) {
-      setError(err?.response?.data?.detail || 'Could not update item.');
+      setError(getErrorMessage(err, 'Could not update item.'));
     } finally {
       setBusy(false);
     }
@@ -129,7 +130,11 @@ export default function OrderDetailScreen() {
   }
 
   const allResolved = order.items.every((i) => i.status === 'available' || i.status === 'not_available');
-  const canBill = order.status === 'pending' && allResolved;
+  const anyAvailable = order.items.some((i) => i.status === 'available');
+  // Marking an item moves the order from "pending" to "fulfilling".
+  const isOpen = order.status === 'pending' || order.status === 'fulfilling';
+  const canBill = isOpen && allResolved && anyAvailable;
+  const nothingAvailable = isOpen && allResolved && !anyAvailable;
 
   const handleSendInvoice = async () => {
     setSendingInvoice(true);
@@ -137,7 +142,9 @@ export default function OrderDetailScreen() {
       await sendInvoice(orderId);
       await load();
     } catch (err) {
-      setError(err?.response?.data?.detail || 'Could not send invoice.');
+      setError(getErrorMessage(err, 'Could not send invoice.'));
+      // e.g. already billed from another device: show the real state
+      if (isConflict(err)) await load();
     } finally {
       setSendingInvoice(false);
     }
@@ -149,7 +156,8 @@ export default function OrderDetailScreen() {
       await markCashPaid(orderId);
       await load();
     } catch (err) {
-      setError(err?.response?.data?.detail || 'Could not mark as paid.');
+      setError(getErrorMessage(err, 'Could not mark as paid.'));
+      if (isConflict(err)) await load();
     } finally {
       setMarkingCash(false);
     }
@@ -162,7 +170,8 @@ export default function OrderDetailScreen() {
       await cancelOrder(orderId);
       await load();
     } catch (err) {
-      setError(err?.response?.data?.detail || 'Could not cancel order.');
+      setError(getErrorMessage(err, 'Could not cancel order.'));
+      if (isConflict(err)) await load();
     } finally {
       setCancelling(false);
     }
@@ -193,6 +202,11 @@ export default function OrderDetailScreen() {
           {error ? <p style={{ color: 'var(--color-danger)', fontSize: 13, marginBottom: 12 }}>{error}</p> : null}
 
           {canBill && <Button title="Send Invoice" onClick={handleSendInvoice} loading={sendingInvoice} />}
+          {nothingAvailable && (
+            <p style={{ color: 'var(--color-text-secondary)', fontSize: 13, marginBottom: 12 }}>
+              No items are available, so there is nothing to bill. Cancel the order instead.
+            </p>
+          )}
 
           {order.status === 'billed' && (
             <Button title="Mark Paid via Cash" onClick={handleMarkCashPaid} loading={markingCash} variant="outline" />

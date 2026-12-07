@@ -5,6 +5,8 @@ import Button from '../../components/Button';
 import { getProspect, updateProspect } from '../../api/prospects';
 import { requestOtp } from '../../api/auth';
 import styles from './BannerScreens.module.css';
+import { getErrorMessage } from '../../api/errors';
+import { resolveImageUrl } from '../../config';
 
 export default function BannerReviewScreen() {
   const navigate = useNavigate();
@@ -14,6 +16,7 @@ export default function BannerReviewScreen() {
   const [shopName, setShopName] = useState('');
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [gstNumber, setGstNumber] = useState('');
   const [bannerUrl, setBannerUrl] = useState('');
   
@@ -59,7 +62,7 @@ export default function BannerReviewScreen() {
       alert('Prospect saved to database! You can follow up or pitch them later.');
       navigate('/');
     } catch (err) {
-      setError(err?.response?.data?.detail || 'Failed to save edits');
+      setError(getErrorMessage(err, 'Failed to save edits'));
     } finally {
       setLoading(false);
     }
@@ -70,6 +73,11 @@ export default function BannerReviewScreen() {
     const trimmedPhone = phone.trim();
     if (trimmedPhone.length < 10) {
       setError('A valid phone number is required before sending OTP');
+      return;
+    }
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail.includes('@') || !trimmedEmail.includes('.')) {
+      setError('A valid Gmail or email address is required to receive the verification OTP');
       return;
     }
     const formattedPhone = trimmedPhone.startsWith('+') ? trimmedPhone : `+91${trimmedPhone}`;
@@ -86,12 +94,14 @@ export default function BannerReviewScreen() {
       });
 
       // 2. Request OTP for seller onboarding
-      await requestOtp(formattedPhone, 'seller');
+      const otpRes = await requestOtp(formattedPhone, 'seller', trimmedEmail);
 
       // 3. Navigate to OTP verification passing along prospect link and pre-populated data
       navigate('/verify-otp', {
         state: {
           phoneNumber: formattedPhone,
+          email: trimmedEmail,
+          sentTo: otpRes?.destination,
           prospectId: id,
           prospectData: {
             shop_name: shopName.trim(),
@@ -102,7 +112,7 @@ export default function BannerReviewScreen() {
         }
       });
     } catch (err) {
-      setError(err?.response?.data?.detail || 'Could not send OTP. Please confirm the phone number.');
+      setError(getErrorMessage(err, 'Could not send OTP. Please confirm the phone number.'));
     } finally {
       setOtpLoading(false);
     }
@@ -117,12 +127,13 @@ export default function BannerReviewScreen() {
         </p>
 
         {bannerUrl ? (
-          <img src={bannerUrl} alt="Store Banner" className={styles.bannerPreview} />
+          <img src={resolveImageUrl(bannerUrl)} alt="Store Banner" className={styles.bannerPreview} />
         ) : null}
 
         <Input label="Shop Name" value={shopName} onChange={setShopName} placeholder="Store Name" />
         <Input label="Address / Location" value={address} onChange={setAddress} placeholder="City or Street" />
         <Input label="Owner Phone Number" value={phone} onChange={setPhone} placeholder="+919876543210" inputMode="tel" />
+        <Input label="Owner Gmail / Email (for OTP)" value={email} onChange={setEmail} placeholder="owner@gmail.com" inputMode="email" />
         <Input label="GST Number (Optional)" value={gstNumber} onChange={setGstNumber} placeholder="27XXXXX0000X1ZX" />
 
         {error ? <p className={styles.error}>{error}</p> : null}

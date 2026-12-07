@@ -5,6 +5,8 @@ import { createShop } from '../../api/shops';
 import { scanBanner } from '../../api/prospects';
 import { useAuth } from '../../context/AuthContext';
 import styles from './AuthScreens.module.css';
+import { getErrorMessage } from '../../api/errors';
+import { resolveImageUrl } from '../../config';
 
 export default function ShopSetupScreen() {
   const [shopName, setShopName] = useState('');
@@ -65,7 +67,7 @@ export default function ShopSetupScreen() {
       if (extracted.address && !address) setAddress(extracted.address);
       if (extracted.gst_number && !gstNumber) setGstNumber(extracted.gst_number);
     } catch (err) {
-      setError(err?.response?.data?.detail || 'Could not extract banner photo details. Please fill manually.');
+      setError(getErrorMessage(err, 'Could not extract banner photo details. Please fill manually.'));
     } finally {
       setAiLoading(false);
     }
@@ -92,7 +94,17 @@ export default function ShopSetupScreen() {
       if (clearDraftPreview) clearDraftPreview();
       await refreshShop();
     } catch (err) {
-      setError(err?.response?.data?.detail || 'Could not create shop. Please try again.');
+      if (prospectId && err?.response?.status === 400 && /claimed/i.test(err?.response?.data?.detail || '')) {
+        // The saved draft store was already turned into a shop. Forget it
+        // so the next tap creates a fresh shop with the details above.
+        localStorage.removeItem('onboarding_prospect_id');
+        localStorage.removeItem('onboarding_prospect_data');
+        if (clearDraftPreview) clearDraftPreview();
+        setProspectId(null);
+        setError('That draft store was already set up. Tap "Create Shop" to create your shop with these details.');
+      } else {
+        setError(getErrorMessage(err, 'Could not create shop. Please try again.'));
+      }
     } finally {
       setLoading(false);
     }
@@ -111,7 +123,7 @@ export default function ShopSetupScreen() {
         {bannerUrl ? (
           <div style={{ marginBottom: '20px', textAlign: 'center' }}>
             <img
-              src={bannerUrl}
+              src={resolveImageUrl(bannerUrl)}
               alt="Store Banner Preview"
               style={{ width: '100%', height: '160px', objectFit: 'cover', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.15)', border: '2px solid var(--color-primary, #4f46e5)' }}
             />

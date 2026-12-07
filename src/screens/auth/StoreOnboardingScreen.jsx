@@ -6,6 +6,7 @@ import { scanBanner, scanVoice, updateProspect, uploadPaymentQr, createProspect 
 import { useAuth } from '../../context/AuthContext';
 import { resolveImageUrl } from '../../config';
 import styles from './AuthScreens.module.css';
+import { getErrorMessage } from '../../api/errors';
 
 export default function StoreOnboardingScreen() {
   const navigate = useNavigate();
@@ -87,7 +88,7 @@ export default function StoreOnboardingScreen() {
       if (extracted.phone_number) setPhone(extracted.phone_number);
       if (extracted.gst_number) setGstNumber(extracted.gst_number);
     } catch (err) {
-      setError(err?.response?.data?.detail || 'Could not process banner photo. Please enter details manually.');
+      setError(getErrorMessage(err, 'Could not process banner photo. Please enter details manually.'));
     } finally {
       setAiLoading(false);
       setAiStatus('');
@@ -141,7 +142,7 @@ export default function StoreOnboardingScreen() {
       if (extracted.phone_number && !phone) setPhone(extracted.phone_number);
       if (extracted.gst_number && !gstNumber) setGstNumber(extracted.gst_number);
     } catch (err) {
-      setError(err?.response?.data?.detail || 'Could not parse spoken audio. Please fill fields manually.');
+      setError(getErrorMessage(err, 'Could not parse spoken audio. Please fill fields manually.'));
     } finally {
       setAiLoading(false);
       setAiStatus('');
@@ -170,7 +171,7 @@ export default function StoreOnboardingScreen() {
         setPaymentQrUrl(updated.payment_qr_url);
       }
     } catch (err) {
-      setError('Could not upload Payment QR. Please check network and try again.');
+      setError(getErrorMessage(err, 'Could not upload Payment QR. Please check network and try again.'));
     } finally {
       setAiLoading(false);
       setAiStatus('');
@@ -219,7 +220,7 @@ export default function StoreOnboardingScreen() {
       enterDraftPreview(prospect);
       navigate('/catalog');
     } catch (err) {
-      setError('Unable to enter preview mode right now.');
+      setError(getErrorMessage(err, 'Unable to enter preview mode right now.'));
     } finally {
       setAiLoading(false);
     }
@@ -233,7 +234,7 @@ export default function StoreOnboardingScreen() {
       await syncProspectBeforeExit();
       navigate('/login', { state: { prefillPhone: phone } });
     } catch (err) {
-      setError('Error saving details before verification.');
+      setError(getErrorMessage(err, 'Error saving details before verification.'));
     } finally {
       setAiLoading(false);
     }

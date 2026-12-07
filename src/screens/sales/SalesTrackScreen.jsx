@@ -7,6 +7,9 @@ import Button from '../../components/Button';
 import EmptyState from '../../components/EmptyState';
 import LoadingView from '../../components/LoadingView';
 import { getSalesTrack } from '../../api/ledger';
+import { useAuth } from '../../context/AuthContext';
+import LoadError from '../../components/LoadError';
+import { getErrorMessage } from '../../api/errors';
 import styles from './Sales.module.css';
 
 const PAGE_SIZE = 20;
@@ -18,18 +21,27 @@ export default function SalesTrackScreen() {
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const { isPreview } = useAuth();
 
   const load = useCallback(async () => {
+    if (isPreview) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
+    setLoadError('');
     try {
       const data = await getSalesTrack({ limit: PAGE_SIZE, offset: 0 });
       setEntries(data.items);
       setHasMore(data.has_more);
       setTotalAmount(data.total_amount);
+    } catch (err) {
+      setLoadError(getErrorMessage(err, 'Could not load your sales.'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isPreview]);
 
   const loadMore = async () => {
     setLoadingMore(true);
@@ -37,6 +49,8 @@ export default function SalesTrackScreen() {
       const data = await getSalesTrack({ limit: PAGE_SIZE, offset: entries.length });
       setEntries((prev) => [...prev, ...data.items]);
       setHasMore(data.has_more);
+    } catch (err) {
+      setLoadError(getErrorMessage(err, 'Could not load more sales.'));
     } finally {
       setLoadingMore(false);
     }
@@ -60,8 +74,12 @@ export default function SalesTrackScreen() {
         </div>
 
         <div className={styles.list}>
-          {loading ? (
+          {isPreview ? (
+            <EmptyState Icon={IoBarChartOutline} title="Sales start after verification" subtitle="Verify your phone number to start recording sales." />
+          ) : loading ? (
             <LoadingView />
+          ) : loadError && entries.length === 0 ? (
+            <LoadError message={loadError} onRetry={load} />
           ) : entries.length === 0 ? (
             <EmptyState Icon={IoBarChartOutline} title="No sales yet" subtitle="Completed orders will show up here." />
           ) : (

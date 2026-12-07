@@ -2,14 +2,18 @@ import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import LoadingView from '../components/LoadingView';
+import LoadError from '../components/LoadError';
 import MainLayout from '../components/MainLayout';
+import BuyerMainLayout from '../components/BuyerMainLayout';
 
+import RoleSelectScreen from '../screens/auth/RoleSelectScreen';
 import PhoneEntryScreen from '../screens/auth/PhoneEntryScreen';
 import OtpVerifyScreen from '../screens/auth/OtpVerifyScreen';
 import ShopSetupScreen from '../screens/auth/ShopSetupScreen';
 import BannerScanScreen from '../screens/auth/BannerScanScreen';
 import BannerReviewScreen from '../screens/auth/BannerReviewScreen';
 import StoreOnboardingScreen from '../screens/auth/StoreOnboardingScreen';
+
 import OrdersListScreen from '../screens/orders/OrdersListScreen';
 import OrderDetailScreen from '../screens/orders/OrderDetailScreen';
 import CatalogListScreen from '../screens/catalog/CatalogListScreen';
@@ -19,18 +23,35 @@ import LogSaleScreen from '../screens/sales/LogSaleScreen';
 import ProfileScreen from '../screens/profile/ProfileScreen';
 import EditShopScreen from '../screens/profile/EditShopScreen';
 
+import ShopCatalogScreen from '../screens/buyer/ShopCatalogScreen';
+import CartScreen from '../screens/buyer/CartScreen';
+import BuyerHomeScreen from '../screens/buyer/BuyerHomeScreen';
+import BuyerOrdersListScreen from '../screens/buyer/BuyerOrdersListScreen';
+import BuyerOrderStatusScreen from '../screens/buyer/BuyerOrderStatusScreen';
+import ExpenseTrackScreen from '../screens/buyer/ExpenseTrackScreen';
+import BuyerProfileScreen from '../screens/buyer/BuyerProfileScreen';
+
 export default function AppRoutes() {
-  const { isLoading, user, shop, isPreview } = useAuth();
+  const { isLoading, connectionError, retry, user, shop, isPreview } = useAuth();
 
   if (isLoading) {
     return <LoadingView />;
+  }
+
+  // Logged in, but the server couldn't be reached: offer a retry instead
+  // of dropping the user on the login screen.
+  if (connectionError) {
+    return <LoadError message={connectionError} onRetry={retry} />;
   }
 
   // In Draft Preview mode: let unverified users explore storefront & add catalog items
   if (isPreview && !user) {
     return (
       <Routes>
+        <Route path="/shop/:qrToken" element={<ShopCatalogScreen />} />
+        <Route path="/cart" element={<CartScreen />} />
         <Route path="/login" element={<PhoneEntryScreen />} />
+        <Route path="/phone-entry" element={<PhoneEntryScreen />} />
         <Route path="/verify-otp" element={<OtpVerifyScreen />} />
         <Route element={<MainLayout />}>
           <Route path="/orders" element={<OrdersListScreen />} />
@@ -47,28 +68,52 @@ export default function AppRoutes() {
     );
   }
 
-  // Not logged in and no active preview: unified onboarding is the default landing page.
+  // Not logged in and no active preview: Welcome Role Select is the root landing page.
   if (!user) {
     return (
       <Routes>
+        <Route path="/" element={<RoleSelectScreen />} />
+        <Route path="/seller-onboarding" element={<StoreOnboardingScreen />} />
+        <Route path="/shop/:qrToken" element={<ShopCatalogScreen />} />
+        <Route path="/cart" element={<CartScreen />} />
         <Route path="/verify-otp" element={<OtpVerifyScreen />} />
         <Route path="/login" element={<PhoneEntryScreen />} />
+        <Route path="/phone-entry" element={<PhoneEntryScreen />} />
         <Route path="/scan-banner" element={<BannerScanScreen />} />
         <Route path="/review-banner/:id" element={<BannerReviewScreen />} />
-        <Route path="*" element={<StoreOnboardingScreen />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     );
   }
 
-  // Logged in but hasn't created a shop yet.
+  // Authenticated as Buyer
+  if (user.role === 'buyer') {
+    return (
+      <Routes>
+        <Route path="/shop/:qrToken" element={<ShopCatalogScreen />} />
+        <Route path="/cart" element={<CartScreen />} />
+        <Route element={<BuyerMainLayout />}>
+          <Route path="/buyer/home" element={<BuyerHomeScreen />} />
+          <Route path="/buyer/profile" element={<BuyerProfileScreen />} />
+          <Route path="/orders" element={<BuyerOrdersListScreen />} />
+          <Route path="/orders/:orderId" element={<BuyerOrderStatusScreen />} />
+          <Route path="/expenses" element={<ExpenseTrackScreen />} />
+          <Route path="*" element={<Navigate to="/buyer/home" replace />} />
+        </Route>
+      </Routes>
+    );
+  }
+
+  // Logged in as Seller but hasn't created a shop yet.
   if (!shop || shop.is_preview) {
     return <ShopSetupScreen />;
   }
 
-
-  // Fully onboarded: main app with the bottom tab bar.
+  // Fully onboarded Seller: main app with the bottom tab bar.
   return (
     <Routes>
+      <Route path="/shop/:qrToken" element={<ShopCatalogScreen />} />
+      <Route path="/cart" element={<CartScreen />} />
       <Route element={<MainLayout />}>
         <Route path="/orders" element={<OrdersListScreen />} />
         <Route path="/orders/:orderId" element={<OrderDetailScreen />} />

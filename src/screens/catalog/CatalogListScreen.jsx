@@ -8,15 +8,22 @@ import Button from '../../components/Button';
 import EmptyState from '../../components/EmptyState';
 import LoadingView from '../../components/LoadingView';
 import { listCatalog, listProspectCatalog } from '../../api/catalog';
+import LoadError from '../../components/LoadError';
+import { getErrorMessage } from '../../api/errors';
 import { useAuth } from '../../context/AuthContext';
 import { resolveImageUrl } from '../../config';
 import styles from './Catalog.module.css';
 
 const PAGE_SIZE = 20;
 
+// The stored status isn't re-derived when stock is set at creation
+// (on-the-fly products start at 0), so the count decides too.
+const isOutOfStock = (item) => item.status === 'out_of_stock' || Number(item.stock_quantity) <= 0;
+
 export default function CatalogListScreen() {
   const navigate = useNavigate();
   const { shop, isPreview } = useAuth();
+  const [loadError, setLoadError] = useState('');
   const [products, setProducts] = useState([]);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -34,12 +41,15 @@ export default function CatalogListScreen() {
   const load = useCallback(async () => {
     if (!shop) return;
     setLoading(true);
+    setLoadError('');
     try {
       const data = isPreview
         ? await listProspectCatalog(shop.prospect_id || shop.id, { q: search || undefined, limit: PAGE_SIZE, offset: 0 })
         : await listCatalog(shop.id, { q: search || undefined, limit: PAGE_SIZE, offset: 0 });
       setProducts(data.items);
       setHasMore(data.has_more);
+    } catch (err) {
+      setLoadError(getErrorMessage(err, 'Could not load your catalog.'));
     } finally {
       setLoading(false);
     }
@@ -54,6 +64,8 @@ export default function CatalogListScreen() {
         : await listCatalog(shop.id, { q: search || undefined, limit: PAGE_SIZE, offset: products.length });
       setProducts((prev) => [...prev, ...data.items]);
       setHasMore(data.has_more);
+    } catch (err) {
+      setLoadError(getErrorMessage(err, 'Could not load more products.'));
     } finally {
       setLoadingMore(false);
     }
@@ -81,6 +93,8 @@ export default function CatalogListScreen() {
       <div className={['screen-scroll', styles.list].join(' ')}>
         {loading ? (
           <LoadingView />
+        ) : loadError && products.length === 0 ? (
+          <LoadError message={loadError} onRetry={load} />
         ) : products.length === 0 ? (
           <EmptyState
             Icon={IoCubeOutline}
@@ -116,8 +130,8 @@ export default function CatalogListScreen() {
                   </div>
                   <div className={styles.productMeta}>
                     <Badge
-                      label={item.status === 'out_of_stock' ? 'Out of Stock' : 'In Stock'}
-                      variant={item.status === 'out_of_stock' ? 'danger' : 'success'}
+                      label={isOutOfStock(item) ? 'Out of Stock' : 'In Stock'}
+                      variant={isOutOfStock(item) ? 'danger' : 'success'}
                     />
                     <p className={styles.stockText}>{item.stock_quantity} in stock</p>
                   </div>

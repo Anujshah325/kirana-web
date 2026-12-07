@@ -1,7 +1,7 @@
 import { apiClient } from './client';
 
-export async function requestOtp(phoneNumber, role) {
-  const { data } = await apiClient.post('/auth/otp/request', { phone_number: phoneNumber, role });
+export async function requestOtp(phoneNumber, role, email) {
+  const { data } = await apiClient.post('/auth/otp/request', { phone_number: phoneNumber, role, email });
   return data;
 }
 

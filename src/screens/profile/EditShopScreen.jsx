@@ -7,6 +7,8 @@ import { updateShop } from '../../api/shops';
 import { scanBanner } from '../../api/prospects';
 import { useAuth } from '../../context/AuthContext';
 import styles from './Profile.module.css';
+import { resolveImageUrl } from '../../config';
+import { getErrorMessage } from '../../api/errors';
 
 export default function EditShopScreen() {
   const navigate = useNavigate();
@@ -38,7 +40,7 @@ export default function EditShopScreen() {
       if (extracted.address && !address) setAddress(extracted.address);
       if (extracted.gst_number && !gstNumber) setGstNumber(extracted.gst_number);
     } catch (err) {
-      setError(err?.response?.data?.detail || 'Could not extract banner photo details.');
+      setError(getErrorMessage(err, 'Could not extract banner photo details.'));
     } finally {
       setAiLoading(false);
     }
@@ -62,7 +64,7 @@ export default function EditShopScreen() {
       await refreshShop();
       navigate('/profile');
     } catch (err) {
-      setError(err?.response?.data?.detail || 'Could not save changes.');
+      setError(getErrorMessage(err, 'Could not save changes.'));
     } finally {
       setSaving(false);
     }
@@ -75,7 +77,7 @@ export default function EditShopScreen() {
         {bannerUrl ? (
           <div style={{ marginBottom: '20px', textAlign: 'center' }}>
             <img
-              src={bannerUrl}
+              src={resolveImageUrl(bannerUrl)}
               alt="Store Banner Preview"
               style={{ width: '100%', height: '160px', objectFit: 'cover', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.15)', border: '2px solid var(--color-primary, #4f46e5)' }}
             />

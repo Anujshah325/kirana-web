@@ -10,6 +10,8 @@ import LoadingView from '../../components/LoadingView';
 import { listShopOrders } from '../../api/orders';
 import { useAuth } from '../../context/AuthContext';
 import { useShopOrderSocket } from '../../hooks/useShopOrderSocket';
+import LoadError from '../../components/LoadError';
+import { getErrorMessage } from '../../api/errors';
 import styles from './Orders.module.css';
 
 const STATUS_BADGE = {
@@ -29,7 +31,8 @@ const PAGE_SIZE = 20;
 
 export default function OrdersListScreen() {
   const navigate = useNavigate();
-  const { shop } = useAuth();
+  const { shop, isPreview } = useAuth();
+  const [loadError, setLoadError] = useState('');
   const [orders, setOrders] = useState([]);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -47,19 +50,23 @@ export default function OrdersListScreen() {
   }, [searchInput]);
 
   const load = useCallback(async () => {
-    if (!shop) return;
+    if (!shop || isPreview) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
+    setLoadError('');
     try {
-      const statusParam = filter === 'active' ? undefined : undefined; // active = client-side OR of two statuses, filtered below
+      // "active" is filtered client-side below (pending OR fulfilling)
       const data = await listShopOrders(shop.id, { q: search || undefined, limit: PAGE_SIZE, offset: 0 });
       setOrders(data.items);
       setHasMore(data.has_more);
     } catch (err) {
-      // leave existing list in place; the refresh button lets them retry
+      setLoadError(getErrorMessage(err, 'Could not load orders.'));
     } finally {
       setLoading(false);
     }
-  }, [shop, search, filter]);
+  }, [shop, isPreview, search]);
 
   const loadMore = async () => {
     if (!shop) return;
@@ -68,6 +75,8 @@ export default function OrdersListScreen() {
       const data = await listShopOrders(shop.id, { q: search || undefined, limit: PAGE_SIZE, offset: orders.length });
       setOrders((prev) => [...prev, ...data.items]);
       setHasMore(data.has_more);
+    } catch (err) {
+      setLoadError(getErrorMessage(err, 'Could not load more orders.'));
     } finally {
       setLoadingMore(false);
     }
@@ -121,8 +130,16 @@ export default function OrdersListScreen() {
       </div>
 
       <div className={['screen-scroll', styles.list].join(' ')}>
-        {loading ? (
+        {isPreview ? (
+          <EmptyState
+            Icon={IoReceiptOutline}
+            title="Orders start after verification"
+            subtitle="Verify your phone number to launch your shop. Buyers can then scan your QR code and order."
+          />
+        ) : loading ? (
           <LoadingView />
+        ) : loadError && orders.length === 0 ? (
+          <LoadError message={loadError} onRetry={load} />
         ) : visibleOrders.length === 0 ? (
           <EmptyState
             Icon={IoReceiptOutline}

@@ -44,8 +44,11 @@ export function useShopOrderSocket(shopId, onNewOrder) {
         }
       };
 
-      socket.onclose = () => {
+      socket.onclose = (event) => {
         setIsConnected(false);
+        // 4401/4403 = the server rejected the token or shop: retrying
+        // with the same token can never succeed.
+        if (event.code === 4401 || event.code === 4403) return;
         if (!cancelled) {
           retryTimeoutRef.current = setTimeout(connect, 3000);
         }

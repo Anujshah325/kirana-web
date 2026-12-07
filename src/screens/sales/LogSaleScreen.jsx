@@ -7,9 +7,12 @@ import QRScanner from '../../components/QRScanner';
 import { resolveUserByQR } from '../../api/users';
 import { logCashSale, parseVoiceSale } from '../../api/shadowLedger';
 import styles from './Sales.module.css';
+import { getErrorMessage } from '../../api/errors';
+import { useAuth } from '../../context/AuthContext';
 
 export default function LogSaleScreen() {
   const navigate = useNavigate();
+  const { isPreview } = useAuth();
   const [scanning, setScanning] = useState(false);
   const [phone, setPhone] = useState('');
   const [buyerName, setBuyerName] = useState('');
@@ -31,6 +34,10 @@ export default function LogSaleScreen() {
   const speechRecRef = useRef(null);
 
   const startListening = async () => {
+    if (isPreview) {
+      setMicError('Verify your phone number first to start logging sales.');
+      return;
+    }
     setMicError('');
     setError('');
     setVoiceSummary('');
@@ -108,20 +115,21 @@ export default function LogSaleScreen() {
       });
     }
 
+    if (!speechTranscriptRef.current.trim() && !(audioBlob && audioBlob.size > 0)) {
+      // Nothing was captured — never fill the form with made-up details.
+      setMicError("Didn't catch anything. Please try again or enter the details manually.");
+      setIsParsing(false);
+      return;
+    }
+
     try {
       const formData = new FormData();
       if (speechTranscriptRef.current.trim()) {
         formData.append('transcript', speechTranscriptRef.current.trim());
       }
-      if (audioBlob) {
+      if (audioBlob && audioBlob.size > 0) {
         formData.append('audio', audioBlob, 'sale_recording.webm');
       }
-
-      // Fallback test note for instant demonstration if no microphone audio/speech captured
-      if (!speechTranscriptRef.current.trim() && !audioBlob) {
-        formData.append('transcript', 'Rahul phone 9876543210 bought 2 milk and bread for 250 rupees');
-      }
-
       const res = await parseVoiceSale(formData);
       if (res && res.parsed) {
         if (res.parsed.counterparty_phone) setPhone(res.parsed.counterparty_phone);
@@ -132,7 +140,7 @@ export default function LogSaleScreen() {
         setVoiceSummary(res.transcript || speechTranscriptRef.current || 'Recorded voice order');
       }
     } catch (err) {
-      setMicError('Could not process speech audio. Please enter details manually.');
+      setMicError(getErrorMessage(err, 'Could not process speech audio') + ' — please enter details manually.');
     } finally {
       setIsParsing(false);
     }
@@ -152,6 +160,10 @@ export default function LogSaleScreen() {
 
   const handleSubmit = async () => {
     setError('');
+    if (isPreview) {
+      setError('Verify your phone number first to start logging sales.');
+      return;
+    }
     const trimmedPhone = phone.trim();
     if (!trimmedPhone) {
       setError('Phone number is required');
@@ -172,25 +184,40 @@ export default function LogSaleScreen() {
         description: description.trim() || null,
         deduct_items: matchedItems.length > 0 ? matchedItems : null,
       });
-      setResult(response.status);
+      setResult({ status: response.status, inviteQueued: !!response.invite_queued });
     } catch (err) {
-      setError(err?.response?.data?.detail || 'Could not log this sale.');
+      setError(getErrorMessage(err, 'Could not log this sale.'));
     } finally {
       setSaving(false);
     }
   };
 
   if (result) {
+    // 'recorded': the number belongs to an app user, the sale is already
+    // in their account. 'pending_invite': not on the app yet; the sale is
+    // linked to the number and shows up when they sign up. The invite is
+    // only claimed when the server actually queued one (WhatsApp set up).
+    const copy =
+      result.status === 'recorded'
+        ? {
+            title: 'Sale & Inventory Updated ✓',
+            text: "This sale has been credited to your revenue, logged to the buyer's account, and any matched item quantities have been deducted from your catalog inventory.",
+          }
+        : result.inviteQueued
+        ? {
+            title: 'Sale Saved & Stock Updated ✓',
+            text: "We're sending this customer a WhatsApp invite. Your revenue and stock are already updated, and the sale will appear in their account when they sign up with this number.",
+          }
+        : {
+            title: 'Sale Saved & Stock Updated ✓',
+            text: "Your revenue and stock are updated. WhatsApp invites aren't set up yet, so no message was sent — let the customer know they can sign up with this number to see the sale in their account.",
+          };
     return (
       <div className={styles.screen}>
         <TopBar title="Log Sale" onBack={() => navigate('/sales')} />
         <div className={styles.resultContainer}>
-          <p className={styles.resultTitle}>{result === 'recorded' ? 'Sale & Inventory Updated ✓' : 'Invite Sent & Stock Updated ✓'}</p>
-          <p className={styles.resultSubtitle}>
-            {result === 'recorded'
-              ? "This sale has been credited to your revenue, logged to the buyer's account, and any matched item quantities have been deducted from your catalog inventory."
-              : "An invite has been sent to this phone number. Your revenue and inventory stock have been automatically updated right away!"}
-          </p>
+          <p className={styles.resultTitle}>{copy.title}</p>
+          <p className={styles.resultSubtitle}>{copy.text}</p>
           <Button title="Done" onClick={() => navigate('/sales')} />
         </div>
       </div>

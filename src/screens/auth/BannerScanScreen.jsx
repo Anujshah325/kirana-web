@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Button from '../../components/Button';
 import { scanBanner } from '../../api/prospects';
 import styles from './BannerScreens.module.css';
+import { getErrorMessage } from '../../api/errors';
 
 export default function BannerScanScreen() {
   const navigate = useNavigate();
@@ -20,7 +21,7 @@ export default function BannerScanScreen() {
       const prospect = await scanBanner(file);
       navigate(`/review-banner/${prospect.id}`, { state: { prospect } });
     } catch (err) {
-      setError(err?.response?.data?.detail || 'Could not process banner photo. Please try again.');
+      setError(getErrorMessage(err, 'Could not process banner photo. Please try again.'));
       setLoading(false);
     }
   };

@@ -9,6 +9,7 @@ import { extractLabel, createProduct, createProductOnTheFly, updateProduct, crea
 import { useAuth } from '../../context/AuthContext';
 import { resolveImageUrl } from '../../config';
 import styles from './Catalog.module.css';
+import { getErrorMessage } from '../../api/errors';
 
 export default function AddProductScreen() {
   const location = useLocation();
@@ -47,7 +48,7 @@ export default function AddProductScreen() {
       setNetWeight(extracted.net_weight || '');
       setImageUrl(extracted.image_url || null);
     } catch (err) {
-      setError('Could not read the label — enter the product details manually below.');
+      setError(getErrorMessage(err, 'Could not read the label') + ' — enter the product details manually below.');
     } finally {
       setExtracting(false);
     }
@@ -105,7 +106,7 @@ export default function AddProductScreen() {
       }
       navigate(returnTo || '/catalog');
     } catch (err) {
-      setError(err?.response?.data?.detail || 'Could not save product. Please try again.');
+      setError(getErrorMessage(err, 'Could not save product. Please try again.'));
     } finally {
       setSaving(false);
     }
