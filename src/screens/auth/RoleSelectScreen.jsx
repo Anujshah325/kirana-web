@@ -13,10 +13,13 @@ export default function RoleSelectScreen() {
         <h1 className={styles.title}>Welcome</h1>
         <p className={styles.subtitle}>Are you shopping, or running a shop?</p>
 
-        <Button title="I'm a Buyer" onClick={() => navigate('/phone-entry', { state: { role: 'buyer' } })} />
+        <Button
+          title="I'm a Customer — shop from local stores"
+          onClick={() => navigate('/phone-entry?as=customer', { state: { role: 'buyer' } })}
+        />
         <div style={{ height: 12 }} />
         <Button
-          title="I'm a Seller"
+          title="I'm a Shop Owner — manage my shop"
           onClick={() => navigate('/seller-onboarding')}
           variant="outline"
         />

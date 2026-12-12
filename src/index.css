@@ -20,6 +20,24 @@
   --color-danger-light: #FDECEA;
   --color-muted: #9E9E9E;
   --color-muted-light: #F5F5F5;
+
+  /* Short aliases used by the Home/Shop styles (they were never defined) */
+  --primary: var(--color-primary);
+  --danger: var(--color-danger);
+  --text-primary: var(--color-text-primary);
+  --text-secondary: var(--color-text-secondary);
+  --surface-light: var(--color-surface);
+  --background: var(--color-surface-alt);
+  --border-color: var(--color-border);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.04);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 16px;
+  --spacing-xl: 24px;
 }
 
 * {

@@ -9,9 +9,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'icons/icon-192.png', 'icons/icon-512.png'],
       manifest: {
-        name: 'Smart Commerce — Seller',
-        short_name: 'Seller App',
-        description: 'Manage your catalog, fulfill orders, and track sales.',
+        name: 'Smart Local Commerce',
+        short_name: 'Smart Commerce',
+        description: 'Shop from local stores, or run your shop: catalog, orders and sales.',
         theme_color: '#C1121F',
         background_color: '#FFFFFF',
         display: 'standalone',

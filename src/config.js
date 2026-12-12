@@ -29,5 +29,5 @@ const API_HOST = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
 
 export function resolveImageUrl(url) {
   if (!url) return null;
-  return url.startsWith('http') ? url : `${API_HOST}${url}`;
+  return /^https?:\/\//.test(url) ? url : `${API_HOST}${url}`;
 }

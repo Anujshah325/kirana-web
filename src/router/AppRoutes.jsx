@@ -1,10 +1,12 @@
-import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import React, { lazy, Suspense } from 'react';
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import LoadingView from '../components/LoadingView';
 import LoadError from '../components/LoadError';
+import EmptyState from '../components/EmptyState';
+import Button from '../components/Button';
 import MainLayout from '../components/MainLayout';
-import BuyerMainLayout from '../components/BuyerMainLayout';
+import CustomerLayout from '../components/customer/CustomerLayout';
 
 import RoleSelectScreen from '../screens/auth/RoleSelectScreen';
 import PhoneEntryScreen from '../screens/auth/PhoneEntryScreen';
@@ -14,22 +16,99 @@ import BannerScanScreen from '../screens/auth/BannerScanScreen';
 import BannerReviewScreen from '../screens/auth/BannerReviewScreen';
 import StoreOnboardingScreen from '../screens/auth/StoreOnboardingScreen';
 
-import OrdersListScreen from '../screens/orders/OrdersListScreen';
-import OrderDetailScreen from '../screens/orders/OrderDetailScreen';
-import CatalogListScreen from '../screens/catalog/CatalogListScreen';
-import AddProductScreen from '../screens/catalog/AddProductScreen';
-import SalesTrackScreen from '../screens/sales/SalesTrackScreen';
-import LogSaleScreen from '../screens/sales/LogSaleScreen';
-import ProfileScreen from '../screens/profile/ProfileScreen';
-import EditShopScreen from '../screens/profile/EditShopScreen';
+// Seller side
+// After a new version is deployed, a tab opened earlier may ask for page
+// files that no longer exist. Reload once to pick up the new version
+// (the flag stops a reload loop if the server is really down).
+function lazyPage(load) {
+  return lazy(() =>
+    load()
+      .then((mod) => {
+        sessionStorage.removeItem('page_reload_attempted');
+        return mod;
+      })
+      .catch((err) => {
+        if (!sessionStorage.getItem('page_reload_attempted')) {
+          sessionStorage.setItem('page_reload_attempted', '1');
+          window.location.reload();
+          return new Promise(() => {}); // wait for the reload
+        }
+        throw err;
+      })
+  );
+}
 
-import ShopCatalogScreen from '../screens/buyer/ShopCatalogScreen';
-import CartScreen from '../screens/buyer/CartScreen';
-import BuyerHomeScreen from '../screens/buyer/BuyerHomeScreen';
-import BuyerOrdersListScreen from '../screens/buyer/BuyerOrdersListScreen';
-import BuyerOrderStatusScreen from '../screens/buyer/BuyerOrderStatusScreen';
-import ExpenseTrackScreen from '../screens/buyer/ExpenseTrackScreen';
-import BuyerProfileScreen from '../screens/buyer/BuyerProfileScreen';
+const OrdersListScreen = lazyPage(() => import('../screens/orders/OrdersListScreen'));
+const OrderDetailScreen = lazyPage(() => import('../screens/orders/OrderDetailScreen'));
+const CatalogListScreen = lazyPage(() => import('../screens/catalog/CatalogListScreen'));
+const AddProductScreen = lazyPage(() => import('../screens/catalog/AddProductScreen'));
+const SalesTrackScreen = lazyPage(() => import('../screens/sales/SalesTrackScreen'));
+const LogSaleScreen = lazyPage(() => import('../screens/sales/LogSaleScreen'));
+const ProfileScreen = lazyPage(() => import('../screens/profile/ProfileScreen'));
+const EditShopScreen = lazyPage(() => import('../screens/profile/EditShopScreen'));
+
+// Customer side
+const CustomerHomeScreen = lazyPage(() => import('../screens/customer/home/HomeScreen'));
+const CustomerShopScreen = lazyPage(() => import('../screens/customer/shop/ShopScreen'));
+const CustomerCartScreen = lazyPage(() => import('../screens/customer/cart/CartScreen'));
+const CustomerOrdersListScreen = lazyPage(() => import('../screens/customer/orders/OrdersListScreen'));
+const CustomerOrderStatusScreen = lazyPage(() => import('../screens/customer/orders/OrderStatusScreen'));
+const CustomerExpensesScreen = lazyPage(() => import('../screens/customer/expenses/ExpensesScreen'));
+const CustomerProfileScreen = lazyPage(() => import('../screens/customer/profile/ProfileScreen'));
+
+/**
+ * One web app, two sides. Which pages exist depends on who is logged in:
+ *   - nobody:   the welcome page (choose seller or customer) and login;
+ *   - customer: scan a shop, cart, orders, spending, profile;
+ *   - seller:   orders, catalog, sales, shop profile.
+ * Customer and seller pages share some paths (/orders, /profile); only
+ * one set is mounted at a time, so there's no clash.
+ */
+
+// A shop QR link (or the cart) opened while logged out: log in as a
+// customer, then come straight back to the same page.
+function CustomerLoginFirst() {
+  const location = useLocation();
+  return (
+    <Navigate
+      to="/phone-entry?as=customer"
+      replace
+      state={{ role: 'buyer', returnTo: `${location.pathname}${location.search}` }}
+    />
+  );
+}
+
+// A shop owner opened a customer page (e.g. scanned a shop QR).
+function SellerOnCustomerPage() {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
+  return (
+    <div style={{ padding: 16 }}>
+      <EmptyState
+        title="You're logged in as a shop owner"
+        subtitle="To order as a customer, log out and log in with your personal (customer) number."
+      />
+      <Button title="Back to my shop" onClick={() => navigate('/orders')} />
+      <div style={{ height: 12 }} />
+      <Button title="Log out" variant="outline" onClick={logout} />
+    </div>
+  );
+}
+
+// Each side's pages are downloaded only when that side is used, so
+// customers don't load the seller screens (and vice versa).
+const SELLER_PAGES = (
+  <Route element={<MainLayout />}>
+    <Route path="/orders" element={<OrdersListScreen />} />
+    <Route path="/orders/:orderId" element={<OrderDetailScreen />} />
+    <Route path="/catalog" element={<CatalogListScreen />} />
+    <Route path="/catalog/add" element={<AddProductScreen />} />
+    <Route path="/sales" element={<SalesTrackScreen />} />
+    <Route path="/sales/log" element={<LogSaleScreen />} />
+    <Route path="/profile" element={<ProfileScreen />} />
+    <Route path="/profile/edit-shop" element={<EditShopScreen />} />
+  </Route>
+);
 
 export default function AppRoutes() {
   const { isLoading, connectionError, retry, user, shop, isPreview } = useAuth();
@@ -44,38 +123,32 @@ export default function AppRoutes() {
     return <LoadError message={connectionError} onRetry={retry} />;
   }
 
-  // In Draft Preview mode: let unverified users explore storefront & add catalog items
+  // Seller trying the app before verifying (draft store preview).
   if (isPreview && !user) {
     return (
-      <Routes>
-        <Route path="/shop/:qrToken" element={<ShopCatalogScreen />} />
-        <Route path="/cart" element={<CartScreen />} />
+      <Suspense fallback={<LoadingView />}>
+        <Routes>
+        <Route path="/shop/:qrToken" element={<CustomerLoginFirst />} />
+        <Route path="/cart" element={<CustomerLoginFirst />} />
         <Route path="/login" element={<PhoneEntryScreen />} />
         <Route path="/phone-entry" element={<PhoneEntryScreen />} />
         <Route path="/verify-otp" element={<OtpVerifyScreen />} />
-        <Route element={<MainLayout />}>
-          <Route path="/orders" element={<OrdersListScreen />} />
-          <Route path="/orders/:orderId" element={<OrderDetailScreen />} />
-          <Route path="/catalog" element={<CatalogListScreen />} />
-          <Route path="/catalog/add" element={<AddProductScreen />} />
-          <Route path="/sales" element={<SalesTrackScreen />} />
-          <Route path="/sales/log" element={<LogSaleScreen />} />
-          <Route path="/profile" element={<ProfileScreen />} />
-          <Route path="/profile/edit-shop" element={<EditShopScreen />} />
-          <Route path="*" element={<Navigate to="/catalog" replace />} />
-        </Route>
+        {SELLER_PAGES}
+        <Route path="*" element={<Navigate to="/catalog" replace />} />
       </Routes>
+      </Suspense>
     );
   }
 
-  // Not logged in and no active preview: Welcome Role Select is the root landing page.
+  // Logged out: the welcome page lets people choose their side.
   if (!user) {
     return (
-      <Routes>
+      <Suspense fallback={<LoadingView />}>
+        <Routes>
         <Route path="/" element={<RoleSelectScreen />} />
         <Route path="/seller-onboarding" element={<StoreOnboardingScreen />} />
-        <Route path="/shop/:qrToken" element={<ShopCatalogScreen />} />
-        <Route path="/cart" element={<CartScreen />} />
+        <Route path="/shop/:qrToken" element={<CustomerLoginFirst />} />
+        <Route path="/cart" element={<CustomerLoginFirst />} />
         <Route path="/verify-otp" element={<OtpVerifyScreen />} />
         <Route path="/login" element={<PhoneEntryScreen />} />
         <Route path="/phone-entry" element={<PhoneEntryScreen />} />
@@ -83,48 +156,44 @@ export default function AppRoutes() {
         <Route path="/review-banner/:id" element={<BannerReviewScreen />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     );
   }
 
-  // Authenticated as Buyer
+  // Customer side
   if (user.role === 'buyer') {
     return (
-      <Routes>
-        <Route path="/shop/:qrToken" element={<ShopCatalogScreen />} />
-        <Route path="/cart" element={<CartScreen />} />
-        <Route element={<BuyerMainLayout />}>
-          <Route path="/buyer/home" element={<BuyerHomeScreen />} />
-          <Route path="/buyer/profile" element={<BuyerProfileScreen />} />
-          <Route path="/orders" element={<BuyerOrdersListScreen />} />
-          <Route path="/orders/:orderId" element={<BuyerOrderStatusScreen />} />
-          <Route path="/expenses" element={<ExpenseTrackScreen />} />
-          <Route path="*" element={<Navigate to="/buyer/home" replace />} />
+      <Suspense fallback={<LoadingView />}>
+        <Routes>
+        <Route element={<CustomerLayout />}>
+          <Route path="/" element={<CustomerHomeScreen />} />
+          <Route path="/shop/:qrToken" element={<CustomerShopScreen />} />
+          <Route path="/cart" element={<CustomerCartScreen />} />
+          <Route path="/orders" element={<CustomerOrdersListScreen />} />
+          <Route path="/orders/:orderId" element={<CustomerOrderStatusScreen />} />
+          <Route path="/expenses" element={<CustomerExpensesScreen />} />
+          <Route path="/profile" element={<CustomerProfileScreen />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
+      </Suspense>
     );
   }
 
-  // Logged in as Seller but hasn't created a shop yet.
+  // Seller who hasn't created a shop yet.
   if (!shop || shop.is_preview) {
     return <ShopSetupScreen />;
   }
 
-  // Fully onboarded Seller: main app with the bottom tab bar.
+  // Seller side
   return (
-    <Routes>
-      <Route path="/shop/:qrToken" element={<ShopCatalogScreen />} />
-      <Route path="/cart" element={<CartScreen />} />
-      <Route element={<MainLayout />}>
-        <Route path="/orders" element={<OrdersListScreen />} />
-        <Route path="/orders/:orderId" element={<OrderDetailScreen />} />
-        <Route path="/catalog" element={<CatalogListScreen />} />
-        <Route path="/catalog/add" element={<AddProductScreen />} />
-        <Route path="/sales" element={<SalesTrackScreen />} />
-        <Route path="/sales/log" element={<LogSaleScreen />} />
-        <Route path="/profile" element={<ProfileScreen />} />
-        <Route path="/profile/edit-shop" element={<EditShopScreen />} />
-        <Route path="*" element={<Navigate to="/orders" replace />} />
-      </Route>
+    <Suspense fallback={<LoadingView />}>
+        <Routes>
+      <Route path="/shop/:qrToken" element={<SellerOnCustomerPage />} />
+      <Route path="/cart" element={<SellerOnCustomerPage />} />
+      {SELLER_PAGES}
+      <Route path="*" element={<Navigate to="/orders" replace />} />
     </Routes>
+      </Suspense>
   );
 }

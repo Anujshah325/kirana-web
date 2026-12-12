@@ -36,7 +36,9 @@ export function useShopOrderSocket(shopId, onNewOrder) {
       socket.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);
-          if (data.event === 'new_order') {
+          // order_cancelled: the buyer cancelled a pending order, so the
+          // list needs refreshing just like for a new one.
+          if (data.event === 'new_order' || data.event === 'order_cancelled') {
             onNewOrderRef.current?.(data.order_id);
           }
         } catch (err) {

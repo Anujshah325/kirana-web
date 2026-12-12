@@ -50,6 +50,11 @@ export function AuthProvider({ children }) {
       }
       const me = await getMe();
       setUser(me);
+      if (me.role !== 'seller') {
+        // Customers have no shop: skip a request that would always be refused.
+        setShop(null);
+        return;
+      }
       try {
         const myShop = await getMyShop();
         setShop(myShop);

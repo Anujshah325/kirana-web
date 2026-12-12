@@ -9,7 +9,10 @@ import { getErrorMessage } from '../../api/errors';
 export default function PhoneEntryScreen() {
   const navigate = useNavigate();
   const location = useLocation();
-  const role = location.state?.role || 'seller';
+  // Role comes from the page that sent us here; "?as=customer" in the URL
+  // keeps it across a reload (navigation state alone can be lost).
+  const asCustomer = new URLSearchParams(location.search).get('as') === 'customer';
+  const role = location.state?.role || (asCustomer ? 'buyer' : 'seller');
   const returnTo = location.state?.returnTo;
   const [phone, setPhone] = useState(location.state?.prefillPhone || '');
   const [email, setEmail] = useState(location.state?.prefillEmail || '');
@@ -51,7 +54,7 @@ export default function PhoneEntryScreen() {
     <div className={styles.container}>
       <div className={styles.form}>
         <p className={styles.brand}>Smart Local Commerce</p>
-        <h1 className={styles.title}>{role === 'buyer' ? 'Buyer Login' : 'Seller Login'}</h1>
+        <h1 className={styles.title}>{role === 'buyer' ? 'Customer Login' : 'Shop Owner Login'}</h1>
         <p className={styles.subtitle}>
           {role === 'buyer'
             ? 'Enter your mobile number to view orders & settle bills.'

@@ -37,6 +37,8 @@ function OrderItemRow({ item, orderId, shopId, onUpdated }) {
       onUpdated();
     } catch (err) {
       setError(getErrorMessage(err, 'Could not update item.'));
+      // e.g. the buyer cancelled, or it was billed on another device: show the real state
+      if (isConflict(err)) onUpdated();
     } finally {
       setBusy(false);
     }
@@ -49,6 +51,7 @@ function OrderItemRow({ item, orderId, shopId, onUpdated }) {
       onUpdated();
     } catch (err) {
       setError(getErrorMessage(err, 'Could not update item.'));
+      if (isConflict(err)) onUpdated();
     } finally {
       setBusy(false);
     }
