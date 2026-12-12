@@ -1,6 +1,11 @@
-# Smart Local Commerce — Seller PWA & Frontend
+# Kirana Web — Smart Local Commerce
 
-A state-of-the-art Progressive Web App (PWA) designed for retail merchants to instantiate AI-driven digital storefronts, manage product catalogs, record spoken cash/credit sales, and fulfill local orders—all installable directly onto mobile devices without needing an app store.
+One web app for both sides of the platform. Visitors pick a side on the welcome page:
+
+- **Customers** scan a shop's QR code (or open its link), browse the catalog, order, track the order live, pay, and see their spending. Screens live in `src/screens/customer/`.
+- **Shop owners** set up their shop, manage the catalog, pack and bill orders, record sales, and print their QR standee. Screens live in `src/screens/` (outside `customer/`).
+
+Each side's pages are loaded only when that side is used, so customers never download the shop-owner screens. The app installs on phones as a PWA, without an app store.
 
 Built with **Vite + React + Vanilla CSS** following modern design ergonomics and robust API architectures.
 
@@ -55,7 +60,11 @@ Open `http://localhost:5173` in your browser or follow the Vite network link on 
 npm run build     # Generates static assets in dist/
 npm run preview   # Previews the compiled production bundle locally
 ```
-The compiled `dist/` directory can be easily hosted on any static web hosting platform (Amazon S3 + CloudFront CDN, AWS Amplify, Vercel, or Nginx) without requiring containers or servers.
+The compiled `dist/` directory can be hosted on any static web hosting platform (Vercel, Netlify, Amazon S3 + CloudFront, AWS Amplify, or Nginx).
+
+- **Build command:** `npm run build` · **Output folder:** `dist`
+- **Environment variable:** set `VITE_API_BASE_URL` to the live backend, e.g. `https://api.example.com/api/v1`. It is baked in at build time, so rebuild after changing it.
+- **Page links must fall back to `index.html`.** Shop QR codes open links like `/shop/<code>` directly, so the host must serve `index.html` for any path that isn't a real file. This is already set up for Vercel (`vercel.json`) and Netlify (`public/_redirects`). On other hosts, add the equivalent rule (Nginx: `try_files $uri /index.html;`; S3/CloudFront: serve `index.html` for 403/404 errors with status 200).
 
 ## PWA Mobile Installation
 
