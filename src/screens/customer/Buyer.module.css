@@ -1,5 +1,8 @@
 .screen {
-  height: 100%;
+  /* min-height (not height): the page must grow with its content so the
+     scroll area's bottom padding sits below the last item, clear of the
+     tab bar and the cart bar. */
+  min-height: 100%;
   display: flex;
   flex-direction: column;
   background-color: var(--color-surface-alt);

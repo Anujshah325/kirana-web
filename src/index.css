@@ -73,6 +73,9 @@ a {
 .screen-scroll {
   height: 100%;
   overflow-y: auto;
-  padding-bottom: 84px;
+  /* Tab bar height + the phone's home-bar area (iPhones). !important because
+     each screen's own class (e.g. `padding: 16px`) would otherwise override
+     it and leave the last button hidden under the tab bar. */
+  padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important;
   -webkit-overflow-scrolling: touch;
 }
