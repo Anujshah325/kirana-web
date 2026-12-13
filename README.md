@@ -66,6 +66,21 @@ The compiled `dist/` directory can be hosted on any static web hosting platform 
 - **Environment variable:** set `VITE_API_BASE_URL` to the live backend, e.g. `https://api.example.com/api/v1`. It is baked in at build time, so rebuild after changing it.
 - **Page links must fall back to `index.html`.** Shop QR codes open links like `/shop/<code>` directly, so the host must serve `index.html` for any path that isn't a real file. This is already set up for Vercel (`vercel.json`) and Netlify (`public/_redirects`). On other hosts, add the equivalent rule (Nginx: `try_files $uri /index.html;`; S3/CloudFront: serve `index.html` for 403/404 errors with status 200).
 
+## Admin Dashboard
+
+The Kirana team can see and manage every shop, customer and order at **`/admin`** (for example `https://your-site.com/admin`).
+
+1. In the **backend** `.env`, list the admin phone numbers, separated by commas: `ADMIN_PHONES=+919876543210`. Use a number that is **not** already a customer or shop owner account. Restart the backend.
+2. Open `/admin` and log in with that number's OTP.
+
+What it offers:
+- **Overview:** sales today / 7 days / 30 days / all time, number of shops, owners, customers and orders, orders by status, and the latest orders.
+- **Shops:** search and filter every shop, see its owner, products, orders and sales. **Pause** a shop (customers can't place new orders and the owner sees a banner) or resume it.
+- **People:** every customer, shop owner and admin, with their orders and spend. **Block** an account (it is logged out and can't log in) or unblock it.
+- **Orders:** filter by status, shop or customer, open any order to see its items, and **cancel** an order that is stuck (new or being packed).
+
+To remove someone's admin access, take their number out of `ADMIN_PHONES` and restart the backend.
+
 ## PWA Mobile Installation
 
 When accessing over HTTPS in production (or over local LAN HTTP during testing):

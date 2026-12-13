@@ -56,6 +56,15 @@ const CustomerOrderStatusScreen = lazyPage(() => import('../screens/customer/ord
 const CustomerExpensesScreen = lazyPage(() => import('../screens/customer/expenses/ExpensesScreen'));
 const CustomerProfileScreen = lazyPage(() => import('../screens/customer/profile/ProfileScreen'));
 
+// Admin dashboard (only downloaded by admins)
+const AdminLayout = lazyPage(() => import('../screens/admin/AdminLayout'));
+const AdminOverviewScreen = lazyPage(() => import('../screens/admin/AdminOverviewScreen'));
+const AdminShopsScreen = lazyPage(() => import('../screens/admin/AdminShopsScreen'));
+const AdminShopDetailScreen = lazyPage(() => import('../screens/admin/AdminShopDetailScreen'));
+const AdminUsersScreen = lazyPage(() => import('../screens/admin/AdminUsersScreen'));
+const AdminOrdersScreen = lazyPage(() => import('../screens/admin/AdminOrdersScreen'));
+const AdminOrderDetailScreen = lazyPage(() => import('../screens/admin/AdminOrderDetailScreen'));
+
 /**
  * One web app, two sides. Which pages exist depends on who is logged in:
  *   - nobody:   the welcome page (choose seller or customer) and login;
@@ -74,6 +83,18 @@ function CustomerLoginFirst() {
       to="/phone-entry?as=customer"
       replace
       state={{ role: 'buyer', returnTo: `${location.pathname}${location.search}` }}
+    />
+  );
+}
+
+// /admin opened while logged out: the admin login, then back to that page.
+function AdminLoginFirst() {
+  const location = useLocation();
+  return (
+    <Navigate
+      to="/phone-entry?as=admin"
+      replace
+      state={{ role: 'admin', returnTo: `${location.pathname}${location.search}` }}
     />
   );
 }
@@ -154,8 +175,28 @@ export default function AppRoutes() {
         <Route path="/phone-entry" element={<PhoneEntryScreen />} />
         <Route path="/scan-banner" element={<BannerScanScreen />} />
         <Route path="/review-banner/:id" element={<BannerReviewScreen />} />
+        <Route path="/admin/*" element={<AdminLoginFirst />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
+    );
+  }
+
+  // Admin dashboard
+  if (user.role === 'admin') {
+    return (
+      <Suspense fallback={<LoadingView />}>
+        <Routes>
+          <Route element={<AdminLayout />}>
+            <Route path="/admin" element={<AdminOverviewScreen />} />
+            <Route path="/admin/shops" element={<AdminShopsScreen />} />
+            <Route path="/admin/shops/:shopId" element={<AdminShopDetailScreen />} />
+            <Route path="/admin/users" element={<AdminUsersScreen />} />
+            <Route path="/admin/orders" element={<AdminOrdersScreen />} />
+            <Route path="/admin/orders/:orderId" element={<AdminOrderDetailScreen />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/admin" replace />} />
+        </Routes>
       </Suspense>
     );
   }

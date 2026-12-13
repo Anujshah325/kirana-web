@@ -11,8 +11,9 @@ export default function PhoneEntryScreen() {
   const location = useLocation();
   // Role comes from the page that sent us here; "?as=customer" in the URL
   // keeps it across a reload (navigation state alone can be lost).
-  const asCustomer = new URLSearchParams(location.search).get('as') === 'customer';
-  const role = location.state?.role || (asCustomer ? 'buyer' : 'seller');
+  const as = new URLSearchParams(location.search).get('as');
+  const role = location.state?.role || (as === 'customer' ? 'buyer' : as === 'admin' ? 'admin' : 'seller');
+  const isAdmin = role === 'admin';
   const returnTo = location.state?.returnTo;
   const [phone, setPhone] = useState(location.state?.prefillPhone || '');
   const [email, setEmail] = useState(location.state?.prefillEmail || '');
@@ -27,9 +28,9 @@ export default function PhoneEntryScreen() {
       return;
     }
     const trimmedEmail = email.trim();
-    // Sellers get their code by email. For buyers it's optional: with no
-    // email the backend sends the code by SMS instead.
-    const emailRequired = role !== 'buyer';
+    // Sellers get their code by email. For buyers and admins it's optional:
+    // with no email the backend sends the code by SMS instead.
+    const emailRequired = role === 'seller';
     if ((emailRequired || trimmedEmail) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setError(
         emailRequired
@@ -54,9 +55,11 @@ export default function PhoneEntryScreen() {
     <div className={styles.container}>
       <div className={styles.form}>
         <p className={styles.brand}>Smart Local Commerce</p>
-        <h1 className={styles.title}>{role === 'buyer' ? 'Customer Login' : 'Shop Owner Login'}</h1>
+        <h1 className={styles.title}>{isAdmin ? 'Admin Login' : role === 'buyer' ? 'Customer Login' : 'Shop Owner Login'}</h1>
         <p className={styles.subtitle}>
-          {role === 'buyer'
+          {isAdmin
+            ? 'For the Kirana team only. Use the phone number set up for admin access.'
+            : role === 'buyer'
             ? 'Enter your mobile number to view orders & settle bills.'
             : "Enter your shop's phone number to get started."}
         </p>
@@ -100,7 +103,7 @@ export default function PhoneEntryScreen() {
           maxLength={13}
         />
         <Input
-          label={role === 'buyer' ? 'Email (optional — leave blank to get the code by SMS)' : 'Gmail / Email (to receive OTP code)'}
+          label={role === 'seller' ? 'Gmail / Email (to receive OTP code)' : 'Email (optional — leave blank to get the code by SMS)'}
           value={email}
           onChange={setEmail}
           placeholder="yourname@gmail.com"

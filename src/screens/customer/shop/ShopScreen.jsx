@@ -154,6 +154,20 @@ export default function ShopScreen() {
   }
   if (!shop) return <LoadingView />;
 
+  // Paused by the Kirana team: no ordering (the server refuses it too).
+  if (shop.is_active === false) {
+    return (
+      <div className={styles.screen}>
+        <TopBar title={shop.shop_name} onBack={() => navigate('/')} />
+        <EmptyState
+          Icon={IoStorefrontOutline}
+          title={`${shop.shop_name} isn't taking orders right now`}
+          subtitle="Please check back later, or order from another shop."
+        />
+      </div>
+    );
+  }
+
   // Steppers only reflect this shop's cart, never another shop's.
   const cartItemFor = (productId) => (cartIsElsewhere ? undefined : cart.items.find((i) => i.product_id === productId));
   const quantityOf = (productId) => cartItemFor(productId)?.quantity || 0;

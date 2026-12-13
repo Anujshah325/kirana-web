@@ -9,6 +9,19 @@ export default function MainLayout() {
 
   return (
     <div style={{ height: '100%', position: 'relative', display: 'flex', flexDirection: 'column' }}>
+      {!isPreview && shop?.is_active === false ? (
+        <div role="status" style={{
+          backgroundColor: '#FFF3E0',
+          borderBottom: '1px solid #ED6C02',
+          padding: '10px 16px',
+          color: '#8a3c00',
+          fontSize: '13px',
+          lineHeight: 1.4,
+        }}>
+          <b>Your shop is paused.</b> Customers can't place new orders right now. You can still complete
+          orders already placed. Please contact the Kirana team.
+        </div>
+      ) : null}
       {isPreview ? (
         <div style={{
           backgroundColor: '#FDECEC',
