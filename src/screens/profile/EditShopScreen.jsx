@@ -161,7 +161,7 @@ export default function EditShopScreen() {
             </div>
             {aiLoading && (
               <p style={{ color: '#4f46e5', fontSize: '12px', margin: '12px 0 0', fontWeight: '500' }}>
-                ⏳ Extracting banner details with NVIDIA Vision AI...
+                ⏳ Extracting banner details with AI...
               </p>
             )}
           </div>

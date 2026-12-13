@@ -69,7 +69,7 @@ export default function LogSaleScreen() {
       console.warn('Web Speech API start failed or unsupported, using audio recorder:', e);
     }
 
-    // 2. Try raw audio streaming via MediaRecorder for Whisper AI STT
+    // 2. Try raw audio streaming via MediaRecorder for server-side speech-to-text (not available yet on Bedrock)
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mediaRecorder = new MediaRecorder(stream);

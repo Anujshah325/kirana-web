@@ -77,7 +77,7 @@ export default function StoreOnboardingScreen() {
     if (!file) return;
 
     setAiLoading(true);
-    setAiStatus('🤖 Extracting storefront details with NVIDIA Vision AI...');
+    setAiStatus('🤖 Extracting storefront details with AI...');
     setError('');
     try {
       const extracted = await scanBanner(file);
@@ -128,7 +128,7 @@ export default function StoreOnboardingScreen() {
     if (mediaRecorderRef.current && isRecording) {
       mediaRecorderRef.current.stop();
       setIsRecording(false);
-      setAiStatus('🧠 Transcribing with Whisper & Llama AI...');
+      setAiStatus('🧠 Processing your recording...');
     }
   };
 

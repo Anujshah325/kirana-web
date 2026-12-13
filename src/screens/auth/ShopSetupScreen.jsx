@@ -198,7 +198,7 @@ export default function ShopSetupScreen() {
             </div>
             {aiLoading && (
               <p style={{ color: '#4f46e5', fontSize: '12px', margin: '12px 0 0', fontWeight: '500' }}>
-                ⏳ Extracting shop name & details with NVIDIA Vision AI...
+                ⏳ Extracting shop name & details with AI...
               </p>
             )}
           </div>

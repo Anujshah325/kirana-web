@@ -37,7 +37,7 @@ export default function BannerScanScreen() {
         <div className={styles.uploadBox} onClick={() => fileInputRef.current?.click()}>
           <div className={styles.icon}>📸</div>
           <p className={styles.uploadText}>
-            {loading ? 'Analyzing with NVIDIA Vision AI...' : 'Click or tap to snap photo'}
+            {loading ? 'Analyzing with AI...' : 'Click or tap to snap photo'}
           </p>
           <p className={styles.uploadSubtext}>Supports JPG, PNG, WebP (max 8MB)</p>
         </div>
