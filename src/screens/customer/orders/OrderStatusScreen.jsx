@@ -41,6 +41,14 @@ export default function OrderStatusScreen() {
     load();
   }, [load]);
 
+  // Once the order is settled (paid or cancelled), an earlier error such as
+  // "online payments are not configured" no longer applies, so clear it.
+  // Other status changes keep the message (e.g. "the shop started packing").
+  const status = order?.status;
+  useEffect(() => {
+    if (status === 'paid' || status === 'cancelled') setError('');
+  }, [status]);
+
   const isLive = order && LIVE_STATUSES.has(order.status);
   useEffect(() => {
     if (!isLive) return undefined;
