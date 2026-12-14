@@ -85,12 +85,16 @@ jobs:
             docker compose restart caddy >/dev/null'
       - name: Smoke test from outside
         if: steps.key.outputs.ok == 'true'
+        # Retries: a backend deploy running at the same time restarts the API
+        # for a few seconds, which must not fail the website deploy.
         run: |
-          for i in $(seq 1 20); do curl -fsS -m 10 "$PUBLIC_URL/" -o page.html && break; sleep 3; done
           want=$(ls dist/assets | grep -E '^index-.*\.js$')
-          grep -qF "$want" page.html || { echo "live page is not this build ($want)"; exit 1; }
-          curl -fsS -m 10 -o /dev/null "$PUBLIC_URL/admin"
-          curl -fsS -m 10 "$PUBLIC_URL/health"
+          retry() { for i in $(seq 1 20); do "$@" && return 0; sleep 3; done; return 1; }
+          retry sh -c "curl -fsS -m 10 '$PUBLIC_URL/' -o page.html && grep -qF '$want' page.html" \
+            || { echo "live page is not this build ($want)"; exit 1; }
+          retry curl -fsS -m 10 -o /dev/null "$PUBLIC_URL/admin" || { echo "/admin not served"; exit 1; }
+          retry curl -fsS -m 10 "$PUBLIC_URL/health" || { echo "API not healthy"; exit 1; }
+          echo
           echo "live site is build $want"
       - name: Remove the key
         if: always()
