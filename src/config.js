@@ -31,3 +31,9 @@ export function resolveImageUrl(url) {
   if (!url) return null;
   return /^https?:\/\//.test(url) ? url : `${API_HOST}${url}`;
 }
+
+// How login codes are sent; must match the backend's OTP_DELIVERY.
+// "email" (default): everyone must enter an email to log in.
+// "email_or_sms": sellers need an email; customers and admins may leave it
+// blank to get the code by SMS (only when the backend has SMS set up).
+export const OTP_DELIVERY = import.meta.env.VITE_OTP_DELIVERY === 'email_or_sms' ? 'email_or_sms' : 'email';

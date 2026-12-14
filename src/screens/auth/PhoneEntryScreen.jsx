@@ -5,6 +5,7 @@ import Button from '../../components/Button';
 import { requestOtp } from '../../api/auth';
 import styles from './AuthScreens.module.css';
 import { getErrorMessage } from '../../api/errors';
+import { OTP_DELIVERY } from '../../config';
 
 export default function PhoneEntryScreen() {
   const navigate = useNavigate();
@@ -19,6 +20,9 @@ export default function PhoneEntryScreen() {
   const [email, setEmail] = useState(location.state?.prefillEmail || '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  // Codes go by email (see OTP_DELIVERY). Only when SMS is set up may
+  // customers and admins leave the email blank; sellers always need one.
+  const emailRequired = OTP_DELIVERY === 'email' || role === 'seller';
 
   const handleContinue = async () => {
     setError('');
@@ -28,13 +32,10 @@ export default function PhoneEntryScreen() {
       return;
     }
     const trimmedEmail = email.trim();
-    // Sellers get their code by email. For buyers and admins it's optional:
-    // with no email the backend sends the code by SMS instead.
-    const emailRequired = role === 'seller';
     if ((emailRequired || trimmedEmail) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setError(
         emailRequired
-          ? 'Enter a valid Gmail or email address to receive your verification OTP'
+          ? 'Enter a valid email address to receive your login code'
           : 'Enter a valid email address, or leave it blank to get the code by SMS'
       );
       return;
@@ -103,7 +104,7 @@ export default function PhoneEntryScreen() {
           maxLength={13}
         />
         <Input
-          label={role === 'seller' ? 'Gmail / Email (to receive OTP code)' : 'Email (optional — leave blank to get the code by SMS)'}
+          label={emailRequired ? 'Email (to receive your login code)' : 'Email (optional — leave blank to get the code by SMS)'}
           value={email}
           onChange={setEmail}
           placeholder="yourname@gmail.com"
